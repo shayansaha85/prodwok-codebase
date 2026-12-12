@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build & TypeScript outputs
+dist/
+dist-ssr/
+release/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local workspace & personal data snapshots
+My workspace/
+.impstuff/
+.monojog/
+impstuff-data.json
+monojog-data.json
+focushub-data.json
+.impstuff-workspace.json
+.monojog-workspace.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
