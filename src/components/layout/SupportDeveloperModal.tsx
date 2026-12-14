@@ -1,8 +1,10 @@
-import { Heart } from 'lucide-react';
+import { ExternalLink, Heart } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
+const RAZORPAY_SUPPORT_URL = 'https://razorpay.me/@prodwok';
+
 /**
- * Reusable QR code + message block for supporting the developer.
+ * Reusable QR code + Razorpay link block for supporting the developer.
  */
 export function SupportDeveloperContent({ compact = false }: { compact?: boolean }) {
   return (
@@ -14,14 +16,28 @@ export function SupportDeveloperContent({ compact = false }: { compact?: boolean
           className={compact ? 'h-40 w-40 object-contain rounded-lg' : 'h-56 w-56 object-contain rounded-lg'}
         />
       </div>
-      <div className={compact ? 'space-y-1.5 text-center' : 'space-y-1 text-center'}>
-        <p className="text-sm font-medium flex items-center justify-center gap-1.5">
+      <div className={compact ? 'space-y-2 text-center sm:text-left' : 'space-y-2 text-center'}>
+        <p className={compact ? 'text-sm font-medium flex items-center justify-center sm:justify-start gap-1.5' : 'text-sm font-medium flex items-center justify-center gap-1.5'}>
           <Heart className="h-4 w-4 text-rose-500 fill-rose-500 shrink-0" />
           <span>Thank you for using prodwok!</span>
         </p>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          If prodwok helps you stay focused and organized, scan this QR code with Google Pay or any UPI app to support ongoing development.
+          If prodwok helps you stay focused and organized, scan this QR code with Google Pay / UPI
+          or support online via Razorpay (cards, UPI, and international payments).
         </p>
+        <div className={compact ? 'pt-0.5 flex flex-wrap items-center justify-center sm:justify-start gap-2' : 'pt-1 flex flex-col items-center gap-1.5'}>
+          <a
+            href={RAZORPAY_SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition-all duration-150 hover:bg-primary/90 active:scale-[0.98]"
+          >
+            <Heart className="h-3.5 w-3.5 text-rose-400 fill-rose-400 shrink-0" />
+            <span>Support via Razorpay</span>
+            <ExternalLink className="h-3 w-3 opacity-80 shrink-0" />
+          </a>
+          <span className="text-[11px] text-muted-foreground">Cards, UPI &amp; International</span>
+        </div>
       </div>
     </div>
   );
