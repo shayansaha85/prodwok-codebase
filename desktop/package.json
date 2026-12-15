@@ -1,0 +1,63 @@
+{
+  "name": "prodwok-desktop",
+  "productName": "prodwok",
+  "version": "1.0.0",
+  "description": "prodwok native desktop app powered by Electron",
+  "main": "main.cjs",
+  "scripts": {
+    "sync-web": "node -e \"const fs=require('fs'),p=require('path');const src=p.resolve('..','dist'),dst=p.resolve('web');fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true});\"",
+    "start": "electron .",
+    "build": "npm run sync-web && electron-builder",
+    "build:mac": "npm run sync-web && electron-builder --mac",
+    "build:win": "npm run sync-web && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.prodwok.desktop",
+    "productName": "prodwok",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*",
+      "assets/**/*"
+    ],
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "prodwok-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "prodwok"
+    },
+    "win": {
+      "icon": "assets/prodwok.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "prodwok",
+      "installerIcon": "assets/prodwok.ico",
+      "uninstallerIcon": "assets/prodwok.ico",
+      "artifactName": "prodwok-setup.exe"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+name: Release macOS DMG
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install web dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Electron dependencies & build macOS DMG
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm install
+          npm run build:mac
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prodwok-macos-dmg
+          path: desktop/release/*.dmg
+
+      - name: Publish macOS DMG to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            VERSION="$(node -p "require('./desktop/package.json').version")"
+            TAG="v${VERSION}"
+          fi
+
+          shopt -s nullglob
+          DMG_FILES=(desktop/release/*.dmg)
+          if [ ${#DMG_FILES[@]} -eq 0 ]; then
+            echo "No DMG file found in desktop/release/"
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${DMG_FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${DMG_FILES[@]}" \
+              --target "${GITHUB_SHA}" \
+              --title "prodwok ${TAG}" \
+              --generate-notes
+          fi
