@@ -56,8 +56,9 @@ jobs:
               chmod +x "${pkg_dir}/.bin/prodwok-${os}-${arch}"
             done
             cp start-prodwok.sh "${pkg_dir}/start-prodwok.sh"
+            cp install-service.sh "${pkg_dir}/install-service.sh"
             cp README.txt "${pkg_dir}/README.txt"
-            chmod +x "${pkg_dir}/start-prodwok.sh"
+            chmod +x "${pkg_dir}/start-prodwok.sh" "${pkg_dir}/install-service.sh"
           done
 
       - name: Package macOS & Linux zips

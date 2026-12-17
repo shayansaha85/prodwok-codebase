@@ -1,12 +1,17 @@
 prodwok for macOS & Linux
 ========================
 
-How to start prodwok:
-1. Unzip this folder anywhere on your computer.
-2. Open Terminal in this folder and run:
+Option A — Install as a background service (run once):
+  1. Unzip this folder anywhere.
+  2. Open Terminal in this folder and run:
 
-   bash start-prodwok.sh
+     bash install-service.sh
 
-prodwok will automatically pick a free local port (default 47291) and open in your default browser.
+  Then open http://127.0.0.1:47291/ in your browser anytime.
+  - Linux: sudo systemctl start|stop|restart|status prodwok
+  - macOS: starts automatically on login via LaunchAgents
+
+Option B — Run directly without installing a service:
+  bash start-prodwok.sh
+
 Your workspace data is saved locally in Documents/.prodwok/prodwok-data.json.
-Keep this Terminal window open while using prodwok (press Ctrl+C to stop).
