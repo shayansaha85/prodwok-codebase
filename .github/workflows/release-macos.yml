@@ -1,4 +1,4 @@
-name: Release macOS Zip
+name: Release macOS & Linux Zips
 
 on:
   push:
@@ -13,11 +13,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: macos-release-${{ github.ref }}
+  group: unix-release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-macos-zip:
+  build-unix-zips:
     runs-on: ubuntu-latest
 
     steps:
@@ -41,32 +41,39 @@ jobs:
           npm ci
           npm run build
 
-      - name: Embed web bundle, test, and cross-compile macOS binaries
+      - name: Embed web bundle, test, and cross-compile macOS & Linux binaries
         working-directory: mac-launcher
         run: |
-          rm -rf web dist-mac
+          rm -rf web dist-mac dist-linux
           cp -r ../dist web
           go test -v ./...
-          mkdir -p dist-mac/prodwok-mac/.bin
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist-mac/prodwok-mac/.bin/prodwok-arm64 .
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist-mac/prodwok-mac/.bin/prodwok-amd64 .
-          cp start-prodwok.sh dist-mac/prodwok-mac/start-prodwok.sh
-          cp README.txt dist-mac/prodwok-mac/README.txt
-          chmod +x dist-mac/prodwok-mac/start-prodwok.sh dist-mac/prodwok-mac/.bin/prodwok-arm64 dist-mac/prodwok-mac/.bin/prodwok-amd64
+          for os in darwin linux; do
+            label="$( [ "$os" = "darwin" ] && echo "mac" || echo "linux" )"
+            pkg_dir="dist-${label}/prodwok-${label}"
+            mkdir -p "${pkg_dir}/.bin"
+            for arch in arm64 amd64; do
+              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "${pkg_dir}/.bin/prodwok-${os}-${arch}" .
+              chmod +x "${pkg_dir}/.bin/prodwok-${os}-${arch}"
+            done
+            cp start-prodwok.sh "${pkg_dir}/start-prodwok.sh"
+            cp README.txt "${pkg_dir}/README.txt"
+            chmod +x "${pkg_dir}/start-prodwok.sh"
+          done
 
-      - name: Package macOS zip
+      - name: Package macOS & Linux zips
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           mkdir -p release
           (cd mac-launcher/dist-mac && zip -r "../../release/prodwok-${VERSION}-mac.zip" prodwok-mac)
+          (cd mac-launcher/dist-linux && zip -r "../../release/prodwok-${VERSION}-linux.zip" prodwok-linux)
 
-      - name: Upload workflow artifact
+      - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: prodwok-mac-zip
-          path: release/prodwok-*-mac.zip
+          name: prodwok-unix-zips
+          path: release/prodwok-*.zip
 
-      - name: Publish macOS zip to GitHub Release
+      - name: Publish zips to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -78,9 +85,9 @@ jobs:
           fi
 
           shopt -s nullglob
-          ZIP_FILES=(release/prodwok-*-mac.zip)
+          ZIP_FILES=(release/prodwok-*.zip)
           if [ ${#ZIP_FILES[@]} -eq 0 ]; then
-            echo "No macOS zip found in release/"
+            echo "No release zips found in release/"
             exit 1
           fi
 

@@ -8,6 +8,7 @@ release/
 desktop/web/
 mac-launcher/web/
 mac-launcher/dist-mac/
+mac-launcher/dist-linux/
 *.tsbuildinfo
 .vite/
 coverage/

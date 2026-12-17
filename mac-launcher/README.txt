@@ -1,8 +1,8 @@
-prodwok for macOS
-================
+prodwok for macOS & Linux
+========================
 
 How to start prodwok:
-1. Unzip this folder anywhere on your Mac.
+1. Unzip this folder anywhere on your computer.
 2. Open Terminal in this folder and run:
 
    bash start-prodwok.sh
