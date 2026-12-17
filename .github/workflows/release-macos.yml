@@ -1,4 +1,4 @@
-name: Release macOS DMG
+name: Release macOS Zip
 
 on:
   push:
@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-macos:
-    runs-on: macos-15-intel
+  build-macos-zip:
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -31,47 +31,63 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install web dependencies & build
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Build web production bundle
         run: |
           npm ci
           npm run build
 
-      - name: Install Electron dependencies & build macOS DMG
-        working-directory: desktop
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Embed web bundle, test, and cross-compile macOS binaries
+        working-directory: mac-launcher
         run: |
-          npm install
-          npm run build:mac
+          rm -rf web dist-mac
+          cp -r ../dist web
+          go test -v ./...
+          mkdir -p dist-mac/prodwok-mac/.bin
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist-mac/prodwok-mac/.bin/prodwok-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist-mac/prodwok-mac/.bin/prodwok-amd64 .
+          cp start-prodwok.sh dist-mac/prodwok-mac/start-prodwok.sh
+          cp README.txt dist-mac/prodwok-mac/README.txt
+          chmod +x dist-mac/prodwok-mac/start-prodwok.sh dist-mac/prodwok-mac/.bin/prodwok-arm64 dist-mac/prodwok-mac/.bin/prodwok-amd64
+
+      - name: Package macOS zip
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          mkdir -p release
+          (cd mac-launcher/dist-mac && zip -r "../../release/prodwok-${VERSION}-mac.zip" prodwok-mac)
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: prodwok-macos-dmg
-          path: desktop/release/*.dmg
+          name: prodwok-mac-zip
+          path: release/prodwok-*-mac.zip
 
-      - name: Publish macOS DMG to GitHub Release
+      - name: Publish macOS zip to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            VERSION="$(node -p "require('./desktop/package.json').version")"
+            VERSION="$(node -p "require('./package.json').version")"
             TAG="v${VERSION}"
           fi
 
           shopt -s nullglob
-          DMG_FILES=(desktop/release/*.dmg)
-          if [ ${#DMG_FILES[@]} -eq 0 ]; then
-            echo "No DMG file found in desktop/release/"
+          ZIP_FILES=(release/prodwok-*-mac.zip)
+          if [ ${#ZIP_FILES[@]} -eq 0 ]; then
+            echo "No macOS zip found in release/"
             exit 1
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${DMG_FILES[@]}" --clobber
+            gh release upload "$TAG" "${ZIP_FILES[@]}" --clobber
           else
-            gh release create "$TAG" "${DMG_FILES[@]}" \
+            gh release create "$TAG" "${ZIP_FILES[@]}" \
               --target "${GITHUB_SHA}" \
               --title "prodwok ${TAG}" \
               --generate-notes

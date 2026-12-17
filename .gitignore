@@ -6,6 +6,8 @@ dist/
 dist-ssr/
 release/
 desktop/web/
+mac-launcher/web/
+mac-launcher/dist-mac/
 *.tsbuildinfo
 .vite/
 coverage/
