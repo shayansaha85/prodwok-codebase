@@ -94,6 +94,9 @@ jobs:
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ZIP_FILES[@]}" --clobber
+            for dmg in $(gh release view "$TAG" --json assets -q '.assets[].name' | grep '\.dmg$' || true); do
+              gh release delete-asset "$TAG" "$dmg" --yes
+            done
           else
             gh release create "$TAG" "${ZIP_FILES[@]}" \
               --target "${GITHUB_SHA}" \
